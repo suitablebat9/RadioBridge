@@ -1,0 +1,2 @@
+import {contextBridge,ipcRenderer} from 'electron';
+contextBridge.exposeInMainWorld('radio',{initial:()=>ipcRenderer.invoke('initial'),command:(c:unknown)=>ipcRenderer.invoke('command',c),save:(p:unknown)=>ipcRenderer.invoke('save',p),export:(p:unknown)=>ipcRenderer.invoke('export',p),import:()=>ipcRenderer.invoke('import'),settings:(s:string)=>ipcRenderer.invoke('settings',s),subscribe:(fn:(x:unknown)=>void)=>{const listener=(_e:unknown,x:unknown)=>fn(x);ipcRenderer.on('state',listener);return ()=>ipcRenderer.removeListener('state',listener);}});

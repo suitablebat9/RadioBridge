@@ -1,0 +1,13 @@
+import {execFileSync} from 'node:child_process';
+import {mkdtemp,writeFile} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+const location=await mkdtemp(path.join(os.tmpdir(),'radiobridge-verify-'));
+execFileSync('ditto',['-x','-k',path.resolve('outputs/RadioBridge-macOS-arm64.zip'),location]);
+const app=path.join(location,'RadioBridge.app');
+execFileSync('codesign',['--verify','--deep','--strict',app],{stdio:'inherit'});
+const p=Bun.spawn([path.join(app,'Contents/MacOS/RadioBridge'),'--smoke'],{cwd:process.cwd(),stdout:'inherit',stderr:'inherit'});
+const timer=setTimeout(()=>{p.kill();console.error('Packaged app timed out.');process.exit(1);},25000);
+const code=await p.exited;clearTimeout(timer);if(code)process.exit(code);
+await writeFile('outputs/verification/package.json',JSON.stringify({archive:'RadioBridge-macOS-arm64.zip',extractedSignatureVerified:true,packagedLaunchPassed:true,externalBunRequired:false,notarized:false,architecture:'arm64'},null,2));
+console.log('PACKAGE PASS: extracted signature, bundled runtime, app UI and profile persistence.');

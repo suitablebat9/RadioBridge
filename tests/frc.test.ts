@@ -1,0 +1,8 @@
+import {test,expect} from 'bun:test';
+import {frcSnapshot,frcPreset} from '../src/frc';
+import {neutral,type Channel} from '../src/engine';
+test('WPILib axes use canonical indices and trigger ranges',()=>{const out=neutral();Object.assign(out.axes,{LX:-.25,LY:.5,RX:.75,RY:-1,LT:-1,RT:1});const f=frcSnapshot(out);expect(f.axes.map(a=>[a.index,a.target,a.value])).toEqual([[0,'LX',-.25],[1,'LY',.5],[2,'LT',0],[3,'RT',1],[4,'RX',.75],[5,'RY',-1]]);});
+test('unmapped WPILib controls are neutral',()=>{const s=frcSnapshot();expect(s.axes.map(a=>a.value)).toEqual([0,0,0,0,0,0]);expect(s.buttons.every(b=>!b.pressed)).toBe(true);expect(s.pov).toBe(-1);});
+test('Xbox button numbering is one-based through right-stick press',()=>{const o=neutral();o.buttons=['A','RB','RS'];expect(frcSnapshot(o).buttons.map(b=>[b.index,b.pressed])).toEqual([[1,true],[2,false],[3,false],[4,false],[5,false],[6,true],[7,false],[8,false],[9,false],[10,true]]);});
+test('POV uses degrees clockwise from up and opposite directions cancel',()=>{for(const [buttons,pov] of [[['Up'],0],[['Up','Right'],45],[['Right'],90],[['Down','Right'],135],[['Down'],180],[['Down','Left'],225],[['Left'],270],[['Up','Left'],315],[['Up','Down'],-1]] as [string[],number][]){const o=neutral();o.buttons=buttons;expect(frcSnapshot(o).pov).toBe(pov);}});
+test('FRC preset covers six radio axes and ten switches without assuming channel names',()=>{const channels:Channel[]=Array.from({length:16},(_,i)=>({id:String(i),name:String(i),kind:i<6?'axis':'button',min:0,max:1,value:0}));expect(frcPreset(channels).map(m=>m.target)).toEqual(['LX','LY','RX','RY','LT','RT','A','B','X','Y','LB','RB','Back','Start','LS','RS']);});

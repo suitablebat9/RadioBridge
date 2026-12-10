@@ -1,0 +1,45 @@
+import {execFileSync} from 'node:child_process';
+import {mkdir,writeFile} from 'node:fs/promises';
+const context=process.env.RADIOBRIDGE_CDP_CONTEXT||'cdp:radiobridge';
+function call(method:string,params:unknown={}){const raw=execFileSync('interceptor',['macos','cdp','raw',method,JSON.stringify(params),'--context',context],{encoding:'utf8',maxBuffer:30*1024*1024});const start=raw.indexOf('{');if(start<0)throw Error(raw);const data=JSON.parse(raw.slice(start));if(data.error||data.exceptionDetails)throw Error(JSON.stringify(data));return data;}
+function evaluate(expression:string){const data=call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(data.exceptionDetails)throw Error(JSON.stringify(data.exceptionDetails));return data.result?.value;}
+const wait=(ms:number)=>new Promise(r=>setTimeout(r,ms));
+await mkdir('outputs/verification',{recursive:true});
+async function capture(name:string){const size=call('Page.getLayoutMetrics');const content=size.cssContentSize||size.contentSize;const result=call('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,clip:{x:0,y:0,width:content.width,height:content.height,scale:1}});if(!result.data)throw Error('No screenshot data.');await writeFile(`outputs/verification/${name}.png`,Buffer.from(result.data,'base64'));console.log(`Captured ${name}.png (${content.width} × ${content.height}) through Interceptor.`);}
+await capture('physical-input');
+evaluate(`document.querySelector('[data-test="simulation"]').click()`);await wait(500);
+evaluate(`document.querySelector('[data-test="preset"]').click()`);await wait(250);
+const frc=evaluate(`({axes:[...document.querySelectorAll('[data-test="frc-axis"]')].map(e=>({index:Number(e.dataset.axis),value:Number(e.textContent)})),pov:document.querySelector('[data-test="frc-pov"]')?.textContent,permissionFree:document.querySelector('.output-footer').textContent.includes('nothing sent'),readOnly:[...document.querySelectorAll('button')].some(b=>b.textContent==='Read-only preview'&&b.disabled)})`);
+if(frc.axes.length!==6||!frc.permissionFree||!frc.readOnly||frc.axes.some((a:any)=>a.value<(a.index===2||a.index===3?0:-1)||a.value>1))throw Error('FRC contract or permission-free preview failed.');
+await capture('frc-preview');
+call('Emulation.setDeviceMetricsOverride',{width:900,height:700,deviceScaleFactor:1,mobile:false});await wait(150);
+const frcMinimum=evaluate(`({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,axes:document.querySelectorAll('[data-test="frc-axis"]').length})`);if(frcMinimum.overflow||frcMinimum.axes!==6)throw Error('FRC minimum-width layout failed.');
+await capture('frc-minimum-width');call('Emulation.clearDeviceMetricsOverride');
+evaluate(`[...document.querySelectorAll('.segmented button')].find(b=>b.textContent==='Keyboard & mouse').click()`);await wait(200);
+evaluate(`document.querySelector('[data-test="preset"]').click()`);await wait(200);
+const before=evaluate(`({values:[...document.querySelectorAll('.channel-top strong')].map(x=>x.textContent),keys:[...document.querySelectorAll('kbd.down')].map(x=>x.textContent),mouse:document.querySelector('.mouse-preview')?.textContent,rows:document.querySelectorAll('[data-test="mapping"]').length,stopped:document.body.innerText.includes('OUTPUT STOPPED')})`);
+await wait(700);const after=evaluate(`({values:[...document.querySelectorAll('.channel-top strong')].map(x=>x.textContent),keys:[...document.querySelectorAll('kbd.down')].map(x=>x.textContent),mouse:document.querySelector('.mouse-preview')?.textContent})`);
+if(before.values.join()===after.values.join()||before.mouse===after.mouse||before.rows<4||!before.stopped)throw Error('Live simulation or output preview failed.');
+await capture('simulation-mappings');
+evaluate(`[...document.querySelectorAll('.segmented button')].find(b=>b.textContent==='Gamepad').click()`);await wait(250);
+evaluate(`document.querySelector('[data-test="preset"]').click()`);await wait(250);
+evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent==='Probe').click()`);await wait(250);
+const gamepad=evaluate(`({unavailable:document.body.innerText.includes('Virtual HID unavailable'),buttons:document.querySelectorAll('.abxy span').length,preview:document.querySelector('.gamepad-preview')!==null,startDisabled:[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Start output'))?.disabled})`);
+if(!gamepad.preview||gamepad.buttons!==4||!gamepad.startDisabled)throw Error('Gamepad preview or simulation safety state failed.');
+await capture('gamepad-preview');
+const layout=evaluate(`({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,background:getComputedStyle(document.documentElement).backgroundColor,heading:document.querySelector('h1').textContent,smallestLabel:Math.min(...[...document.querySelectorAll('.subtle,.eyebrow,.channel-top,.endpoints')].map(e=>parseFloat(getComputedStyle(e).fontSize)))})`);
+if(layout.overflow||layout.smallestLabel<10)throw Error('Layout overflow or unreadable label.');
+const service=evaluate(`document.querySelector('[data-test="service-state"]').textContent`);if(!service.includes('ready'))throw Error('Service readiness not reflected in UI.');
+call('Emulation.setDeviceMetricsOverride',{width:900,height:700,deviceScaleFactor:1,mobile:false});await wait(200);
+const minimum=evaluate(`({width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,tableScrollable:document.querySelector('.mapping-scroll').scrollWidth>document.querySelector('.mapping-scroll').clientWidth})`);if(minimum.overflow)throw Error('Minimum-width page overflows.');
+await capture('minimum-width');call('Emulation.clearDeviceMetricsOverride');
+const processList=execFileSync('ps',['-axo','pid=,command='],{encoding:'utf8'}).split('\n');
+const appRoot=decodeURIComponent(evaluate('location.pathname')).split('/Contents/Resources/')[0].replace(/^\/private\/var\//,'/var/');
+const nativeChildren=processList.filter(s=>s.replace('/private/var/','/var/').includes(appRoot+'/Contents/Resources/bun ')&&s.trim().endsWith('/Resources/native.js'));
+if(nativeChildren.length!==1)throw Error('Cannot isolate the app native service for recovery verification.');
+const nativePid=Number(nativeChildren[0].trim().split(/\s+/)[0]);process.kill(nativePid,'SIGTERM');await wait(500);
+const recovery=evaluate(`({service:document.querySelector('[data-test="service-state"]').textContent,stopped:document.body.innerText.includes('OUTPUT STOPPED'),error:document.querySelector('[role="alert"]')?.textContent,staleChannels:document.querySelectorAll('[data-test="channel"]').length,simulationBanner:!!document.querySelector('.simulation-banner')})`);
+if(!recovery.service.includes('stopped')||!recovery.stopped||!recovery.error||recovery.staleChannels||recovery.simulationBanner)throw Error('Native service failure was not exposed safely or left stale simulation data.');
+await capture('service-recovery');
+await writeFile('outputs/verification/ui-checks.json',JSON.stringify({context,frc,frcMinimum,simulation:{before,after},gamepad,layout,minimum,service,recovery,systemOutputPosted:false,method:'Interceptor macos cdp, real packaged Electron renderer'},null,2));
+console.log('UI checks passed: live simulation, presets, gamepad preview, output disabled, label sizing and layout.');

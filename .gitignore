@@ -1,0 +1,10 @@
+node_modules/
+dist/
+work/
+outputs/
+ISA.md
+extraction.md
+.DS_Store
+.env*
+*.log
+scripts/deliver.ts

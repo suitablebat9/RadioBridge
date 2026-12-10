@@ -1,0 +1,29 @@
+{
+  "name": "radiobridge",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Local macOS USB radio input mapper",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "dev": "bun run build && electron .",
+    "test": "bun test tests",
+    "typecheck": "tsc --noEmit",
+    "native:probe": "bun src/native.ts --probe",
+    "smoke": "bun scripts/smoke.ts",
+    "package": "bun scripts/package.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^19.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/bun": "latest",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "electron": "^39.0.0",
+    "typescript": "^5.9.0"
+  }
+}

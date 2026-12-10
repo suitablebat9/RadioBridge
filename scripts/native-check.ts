@@ -1,0 +1,13 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+const p=Bun.spawnSync(['bun','src/native.ts','--probe'],{stdout:'pipe',stderr:'pipe'});
+if(p.exitCode!==0)throw Error(p.stderr.toString());
+const probe=JSON.parse(p.stdout.toString().trim());
+if(!probe.devices.some((d:any)=>d.readable&&d.channels.some((c:any)=>c.kind==='axis')))throw Error('No physical joystick with readable axes was found.');
+if(!probe.nativeEvents.keyboardConstructed||!probe.nativeEvents.mouseConstructed||probe.nativeEvents.mouseType!==5)throw Error('Native event construction failed.');
+if(typeof probe.capabilities.permission!=='boolean'||typeof probe.virtualCreate!=='boolean')throw Error('Missing native capability result.');
+await mkdir('outputs/verification',{recursive:true});
+const result={devices:probe.devices.map((d:any)=>({name:d.name,readable:d.readable,axes:d.channels.filter((c:any)=>c.kind==='axis').map((c:any)=>({name:c.name,min:c.min,max:c.max,value:c.value})),buttons:d.channels.filter((c:any)=>c.kind==='button').length})),capabilities:probe.capabilities,nativeEvents:probe.nativeEvents,systemEmissionVerified:false};
+await writeFile('outputs/verification/native.json',JSON.stringify(result,null,2));
+console.log('NATIVE PASS: physical joystick values read and native events constructed.');
+console.log(`System input emission: ${probe.capabilities.permission?'permission available, receiver test still required':'UNAVAILABLE — Accessibility permission denied'}.`);
+console.log(`Virtual gamepad: ${probe.virtualCreate?'created, game recognition unverified':'UNAVAILABLE — macOS refused device creation'}.`);
