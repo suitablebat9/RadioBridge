@@ -8,3 +8,13 @@ extraction.md
 .env*
 *.log
 scripts/deliver.ts
+native/.build/
+native/artifacts/
+native/evidence/
+
+# Machine-local migration review records
+/ISA.md
+/native/*-REVIEW.json
+/native/FINAL-VERIFICATION.json
+/native/UI-REBUILD.json
+/native/evidence/

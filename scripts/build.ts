@@ -1,6 +1,6 @@
 import {mkdir,writeFile,copyFile} from 'node:fs/promises';
 await mkdir('dist',{recursive:true});
-for(const [entry,outfile,target,external] of [['src/main.ts','main.cjs','node',['electron']],['src/preload.ts','preload.cjs','node',['electron']],['src/native.ts','native.js','bun',[]],['src/ui.tsx','ui.js','browser',[]]] as const){
+for(const [entry,outfile,target,external] of [['src/main.ts','main.cjs','node',['electron']],['src/preload.ts','preload.cjs','node',['electron']],['src/native.ts','native.js','bun',[]],['src/fixture.ts','fixture.js','bun',[]],['src/ui.tsx','ui.js','browser',[]]] as const){
   const result=await Bun.build({entrypoints:[entry],outdir:'dist',naming:outfile,target,format:outfile.endsWith('cjs')?'cjs':'esm',external:[...external],minify:false});if(!result.success){console.error(result.logs);process.exit(1);}
 }
 await copyFile('src/style.css','dist/style.css');

@@ -1,3 +1,11 @@
+# RadioBridge Swift migration
+
+This migration branch includes the native SwiftUI/AppKit 0.3.0 preview. See the [native build and recovery guide](native/README.md) and [verification limits](native/VERIFICATION.md). The implementation and test bytes match the tested local Swift snapshot; private workstation audit records are excluded.
+
+The preserved Electron project documentation follows. Its existing release/download links refer to the original Electron distribution.
+
+---
+
 # RadioBridge
 
 A local macOS desktop app for inspecting RadioMaster USB joystick inputs as Xbox-style controls, including a read-only FRC/WPILib translation preview.
