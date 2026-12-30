@@ -1,7 +1,7 @@
-# RadioBridge parity scope
+# Frozen legacy compatibility regression
 
-The native implementation retains the original product identity, icon and supported workflows. The original Electron/TypeScript source is retained as the reference. Version 0.3.0 is a native preview.
+`Fixtures/legacy-parity.json` preserves 785 synthetic input/expected-output pairs captured from the former TypeScript engine before its removal: 700 evaluations and 85 parser cases. Provenance records the source commit and SHA256 of each original oracle file. Fixtures contain synthetic data only.
 
-Pictured normal/compact main and setup layouts, synthetic mapping/storage/safety and own-window input events. Physical radios, late-device discovery, actual output, Driver Station/robots and complete interaction parity are not verified.
+`bun native/parity.ts` replays the entire set through the built Swift RadioProbe and checks normalized values, deduplicated key/button outputs, mouse/gamepad axes, FRC indices/ranges/buttons/POV, report bytes and parser acceptance/stripping. Numeric tolerance is 1e-10. This is a frozen golden regression, not a live cross-language comparison; no removed implementation is retained in the runner. Swift unit tests additionally exercise mapping, safety, storage and UI-control contracts.
 
-Automated fixtures cover the behaviors named in the test sources; local rendered reviews cover only their observed states. Full appearance and behavior identity is not established. Test fixtures never establish that private-data adoption or untested hardware succeeds. See [verification](VERIFICATION.md) and [build/recovery guidance](README.md).
+Physical HID/output and Driver Station interoperability are not established by these fixtures.

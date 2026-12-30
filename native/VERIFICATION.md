@@ -1,15 +1,7 @@
-# RadioBridge verification scope
+# Verification
 
-The published application, build and test inputs are byte-identical to the locally tested Swift source snapshot. [PUBLIC-SOURCE.json](PUBLIC-SOURCE.json) records their Git blob IDs and a reproducible digest. This publication changes documentation and excludes private audit metadata; it does not claim a new CI or hardware run.
+Build first with `bun run build`; then `bun run verify` runs: Bun process-tool tests, tooling typecheck, marked-native-clone negative guard, Swift tests, frozen compatibility replay, packaged synthetic system checks and package validation. This full integration command requires a logged-in macOS desktop; `bun run test` runs the Swift and process-tool suites separately. Logs and machine-local receipts are generated under ignored `native/evidence`. Results belong to the exact build under test, not to historical counts.
 
-| Prior local suite | Passed |
-| --- | ---: |
-| Swift tests | 50 |
-| Bun tests | 26 |
-| Bun assertions | 14154 |
+The system checks launch only explicit synthetic fixture mode and temporary stores; real adapter entry is prohibited there. They cover recovery interruptions/retry, writer exclusion, simulation/FRC preset/manual-save behavior and numeric/checkbox controls. Saved profiles are checked with the native schema; a live legacy parser is no longer present. Package checks validate signatures, identity, dependencies, checksums and containers.
 
-Pictured normal/compact main and setup layouts, synthetic mapping/storage/safety and own-window input events. Physical radios, late-device discovery, actual output, Driver Station/robots and complete interaction parity are not verified.
-
-Rendered checks were scoped comparisons, not proof of universal glyph/pixel identity. Full appearance variants, normal startup with private data, permission prompts, reboot/login and older-macOS/Intel runtime remain unverified. Detailed local measurements and audit receipts were delivered separately and are not embedded in this public source tree.
-
-Run the commands in the [native build guide](README.md) to produce fresh local results. No merge, release or default-branch replacement is represented by this migration branch.
+The old paired Electron screenshot/geometry and performance harnesses are retired with the old application. No current source-comparison, performance or new rendered-appearance claim is made. Synthetic checks do not verify physical devices, actual event posting, private-profile adoption, robot compatibility, real permission prompts, menus, accessibility/display variants or runtime behavior on Intel/older macOS.
