@@ -2,6 +2,10 @@
 
 RadioBridge 0.3.0 is a native SwiftUI/AppKit macOS application for inspecting USB radio inputs and mapping controls. The default FRC preview presents WPILib XboxController axes, buttons and POV; robot/Driver Station interoperability remains unverified.
 
+## Download
+
+[Download RadioBridge for Mac](https://github.com/cmuehlstedt/RadioBridge/releases/download/v0.3.0/RadioBridge-0.3.0-arm64-notarized.dmg) (Apple Silicon, macOS 13 or later). Open the DMG and drag the app into Applications. The recommended release is Developer ID-signed and Apple-notarized; macOS privacy permissions still apply. See the [release notes](https://github.com/cmuehlstedt/RadioBridge/releases/tag/v0.3.0) and [checksums](https://github.com/cmuehlstedt/RadioBridge/releases/download/v0.3.0/SHA256SUMS-notarized.txt).
+
 ## Build and run
 
 Requires macOS 13 or later, Xcode command-line tools and Bun for build orchestration/icon generation.
